@@ -12,10 +12,10 @@ typeset -A items
 items=(
     ["./.junie"]="clone"
     ["./windmill/.wm-index"]="clone"
-    ["./node_modules"]="symlink"
     ["./.env"]="symlink"
     ["./.env.local"]="symlink"
     ["./windmill-local.user.yaml"]="symlink"
+    ["**/node_modules"]="symlink"
 )
 
 git worktree prune
@@ -37,17 +37,32 @@ else
     git worktree add -b "$BRANCH" "$WORKTREE_PATH"
 fi
 
-# Iterate over the items and clone or symlink them
-for src in "${(k)items[@]}"; do
-    if [[ -e "$src" ]]; then
-        # Compute relative path by removing leading './' (preserves nested structure)
+# Iterate over the items, expanding glob patterns, and clone or symlink them
+typeset -A seen
+for src_pattern in "${(k)items[@]}"; do
+    method="${items[$src_pattern]}"
+
+    # Expand pattern as a zsh glob (N = nullglob: no error if nothing matches)
+    local -a matches
+    matches=( ${~src_pattern}(N) )
+
+    for src in "${matches[@]}"; do
+        # Skip if already handled (a literal path could overlap with a glob)
+        [[ -n "${seen[$src]}" ]] && continue
+        seen[$src]=1
+
+        # Skip matches nested inside a parent we already processed
+        # (e.g. node_modules/.pnpm/foo/node_modules when we already have node_modules)
+        local skip=false
+        for prev in "${(k)seen[@]}"; do
+            [[ "$prev" != "$src" && "$src" == "$prev"/* ]] && { skip=true; break }
+        done
+        $skip && continue
+
         relative="${src#./}"
         target="$WORKTREE_PATH/$relative"
-
-        # Create parent directories for the target if needed
         mkdir -p "$(dirname "$target")"
 
-        method="${items[$src]}"
         if [[ "$method" = "clone" ]]; then
             echo "Cloning '$src' to $target using APFS clone..."
             if [[ -d "$src" ]]; then
@@ -57,11 +72,11 @@ for src in "${(k)items[@]}"; do
             fi
         elif [[ "$method" = "symlink" ]]; then
             echo "Symlinking '$src' to $target..."
-            ln -s "$(realpath "$src")" "$target"  # Use realpath for reliable absolute path
+            ln -s "$(realpath "$src")" "$target"
         else
             echo "Unknown method '$method' for '$src'. Skipping."
         fi
-    fi
+    done
 done
 
 echo "Opening $WORKTREE_PATH in WebStorm..."
