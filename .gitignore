@@ -32,3 +32,7 @@ home/fonts/.fonts/ComicCode-MediumItalic.otf
 home/fonts/.fonts/ComicCode-Regular.otf
 home/fonts/.fonts/ComicCodeLigatures-MediumItalic.otf
 home/spotifyd/.config/spotifyd/spotifyd.conf
+home/agent-skills/.config/malantir/url
+skills/malantir-subscriptions/SKILL.md
+skills/malantir-subscriptions/scripts/malantir_rpc.py
+skills/malantir-subscriptions/scripts/malantir_wait.py
