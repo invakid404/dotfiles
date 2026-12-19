@@ -36,3 +36,7 @@ home/agent-skills/.config/malantir/url
 skills/malantir-subscriptions/SKILL.md
 skills/malantir-subscriptions/scripts/malantir_rpc.py
 skills/malantir-subscriptions/scripts/malantir_wait.py
+
+# Python bytecode (it would expose the contents of encrypted scripts)
+__pycache__/
+*.pyc
